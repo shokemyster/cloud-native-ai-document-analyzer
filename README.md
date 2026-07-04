@@ -6,6 +6,44 @@ The project demonstrates how to build a scalable AI system using separated compo
 
 ---
 
+# Why I Built This
+
+I built this project to better understand how modern Cloud Native AI systems are designed beyond Docker and Kubernetes.
+
+Instead of focusing on individual technologies, the goal is to understand how responsibilities are separated across components, how asynchronous processing works, and how AI systems operate in production.
+
+---
+
+# High-Level Architecture
+
+```mermaid
+flowchart TD
+
+    U[User]
+
+    U --> FE[React Frontend]
+
+    FE -->|REST API| API[FastAPI Backend]
+
+    API --> DB[(PostgreSQL)]
+
+    API --> Q[(Redis Queue)]
+
+    Q --> W[Celery Worker]
+
+    W --> EXT[Document Extractor]
+
+    EXT --> AI[OpenAI Responses API]
+
+    AI --> W
+
+    W --> DB
+
+    FE -->|View Analysis| API
+```
+
+---
+
 # Features
 
 - Upload PDF documents
@@ -18,34 +56,6 @@ The project demonstrates how to build a scalable AI system using separated compo
 - REST API with FastAPI
 - React frontend
 - Docker Compose local environment
-
----
-
-# Architecture
-
-```text
-                React Frontend
-                       │
-                 HTTP / REST
-                       │
-                FastAPI Backend
-                       │
-        Save metadata & enqueue job
-                       │
-                   PostgreSQL
-                       │
-                    Redis Queue
-                       │
-                 Celery Worker
-                       │
-         PDF Extraction & Processing
-                       │
-                 OpenAI Responses API
-                       │
-              Store Analysis Result
-                       │
-                  PostgreSQL
-```
 
 ---
 
@@ -87,7 +97,7 @@ The project demonstrates how to build a scalable AI system using separated compo
 
 # Project Structure
 
-```
+```text
 frontend/
 backend/
     app/
@@ -101,6 +111,37 @@ backend/
 deploy/
 docs/
 scripts/
+```
+
+---
+
+# Processing Flow
+
+```mermaid
+sequenceDiagram
+
+participant User
+participant Frontend
+participant Backend
+participant Redis
+participant Worker
+participant OpenAI
+participant DB
+
+User->>Frontend: Upload PDF
+Frontend->>Backend: POST /documents
+Backend->>DB: Save metadata
+Backend->>Redis: Enqueue job
+Backend-->>Frontend: Accepted (202)
+
+Worker->>Redis: Fetch job
+Worker->>DB: Read document
+Worker->>OpenAI: Analyze document
+OpenAI-->>Worker: Structured Output
+Worker->>DB: Save analysis
+
+Frontend->>Backend: GET /analysis
+Backend-->>Frontend: Analysis Result
 ```
 
 ---
@@ -199,64 +240,9 @@ Topics explored include:
 
 ---
 
-## High-Level Architecture
+# Related Articles
 
-```mermaid
-flowchart TD
-
-    U[User]
-
-    U --> FE[React Frontend]
-
-    FE -->|REST API| API[FastAPI Backend]
-
-    API --> DB[(PostgreSQL)]
-
-    API --> Q[(Redis Queue)]
-
-    Q --> W[Celery Worker]
-
-    W --> EXT[Document Extractor]
-
-    EXT --> AI[OpenAI Responses API]
-
-    AI --> W
-
-    W --> DB
-
-    FE -->|View Analysis| API
-```
-
----
-
-## Processing Flow
-
-```mermaid
-sequenceDiagram
-
-participant User
-participant Frontend
-participant Backend
-participant Redis
-participant Worker
-participant OpenAI
-participant DB
-
-User->>Frontend: Upload PDF
-Frontend->>Backend: POST /documents
-Backend->>DB: Save metadata
-Backend->>Redis: Enqueue job
-Backend-->>Frontend: Accepted (202)
-
-Worker->>Redis: Fetch job
-Worker->>DB: Read document
-Worker->>OpenAI: Analyze document
-OpenAI-->>Worker: Structured Output
-Worker->>DB: Save analysis
-
-Frontend->>Backend: GET /analysis
-Backend-->>Frontend: Analysis Result
-```
+- **Cloud Native Isn't About Docker or Kubernetes** _(coming soon)_
 
 ---
 
@@ -264,4 +250,4 @@ Backend-->>Frontend: Analysis Result
 
 **Shoki Hirayama**
 
-Building AI systems while learning Cloud Native architecture in public.
+Building AI systems. Sharing what I learn.
