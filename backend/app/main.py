@@ -11,7 +11,7 @@ from app.api.router import api_router
 from app.config.settings import Settings, get_settings
 from app.database.session import Database
 from app.messaging.celery_publisher import CeleryDocumentTaskPublisher
-from app.storage.local import LocalObjectStorage
+from app.storage.factory import create_object_storage
 from app.worker.celery_factory import create_celery
 
 
@@ -23,7 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         database = Database(resolved_settings)
-        storage = LocalObjectStorage(resolved_settings.upload_directory)
+        storage = create_object_storage(resolved_settings)
         celery = create_celery(resolved_settings)
         task_publisher = CeleryDocumentTaskPublisher(
             celery,

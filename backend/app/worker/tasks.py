@@ -14,7 +14,7 @@ from app.repositories.document_analyses import DocumentAnalysisRepository
 from app.repositories.documents import DocumentRepository
 from app.repositories.processing_jobs import ProcessingJobRepository
 from app.services.processing import DocumentProcessingService
-from app.storage.local import LocalObjectStorage
+from app.storage.factory import create_object_storage
 from app.worker.celery_app import celery_app
 
 
@@ -28,7 +28,7 @@ def process_document(job_id: str) -> None:
 async def _process_document(job_id: UUID) -> None:
     settings = get_settings()
     database = Database(settings)
-    storage = LocalObjectStorage(settings.upload_directory)
+    storage = create_object_storage(settings)
     extractor = CompositeDocumentTextExtractor([PdfTextExtractor(), CsvTextExtractor()])
     analyzer = OpenAIDocumentAnalyzer(
         api_key=(

@@ -54,6 +54,14 @@ class Settings(BaseSettings):
     openai_max_retries: int = Field(default=2, ge=0, le=5)
 
     upload_directory: Path = Path("data/uploads")
+    storage_backend: Literal["local", "minio"] = "local"
+    s3_endpoint_url: str = "http://localhost:9000"
+    s3_access_key_id: SecretStr = Field(default=SecretStr("minioadmin"), repr=False)
+    s3_secret_access_key: SecretStr = Field(
+        default=SecretStr("minioadmin"), repr=False
+    )
+    s3_bucket_name: str = Field(default="documents", min_length=1)
+    s3_region: str = Field(default="us-east-1", min_length=1)
     max_upload_size_bytes: int = Field(default=10 * 1024 * 1024, ge=1)
     allowed_upload_extensions: tuple[str, ...] = (".pdf", ".csv")
     allowed_upload_media_types: tuple[str, ...] = (

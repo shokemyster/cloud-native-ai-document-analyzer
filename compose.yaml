@@ -4,7 +4,12 @@ x-backend-environment: &backend-environment
   APP_ENVIRONMENT: development
   APP_DATABASE_URL: postgresql+asyncpg://document_analyzer:local-development-only@postgres:5432/document_analyzer
   APP_REDIS_URL: redis://redis:6379/0
-  APP_UPLOAD_DIRECTORY: /data/uploads
+  APP_STORAGE_BACKEND: minio
+  APP_S3_ENDPOINT_URL: http://minio:9000
+  APP_S3_ACCESS_KEY_ID: minioadmin
+  APP_S3_SECRET_ACCESS_KEY: minioadmin
+  APP_S3_BUCKET_NAME: documents
+  APP_S3_REGION: us-east-1
   APP_CORS_ORIGINS: '["http://localhost:5173"]'
 
 x-backend-service: &backend-service
@@ -12,8 +17,6 @@ x-backend-service: &backend-service
     context: ./backend
   image: ai-document-analyzer-backend:local
   environment: *backend-environment
-  volumes:
-    - document_uploads:/data/uploads
 
 services:
   postgres:
@@ -55,6 +58,33 @@ services:
       retries: 10
     restart: unless-stopped
 
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    depends_on:
+      minio:
+        condition: service_started
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - >-
+        until mc alias set local http://minio:9000 minioadmin minioadmin;
+        do sleep 1; done;
+        mc mb --ignore-existing local/documents
+    restart: "no"
+
   migrate:
     <<: *backend-service
     command: ["alembic", "upgrade", "head"]
@@ -80,6 +110,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     healthcheck:
       test:
         - CMD
@@ -115,6 +147,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     healthcheck:
       test:
         - CMD-SHELL
@@ -127,6 +161,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  document_uploads:
+  minio_data:
   postgres_data:
   redis_data:
