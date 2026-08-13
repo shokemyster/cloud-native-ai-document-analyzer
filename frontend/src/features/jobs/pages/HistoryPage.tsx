@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
@@ -172,83 +172,87 @@ export function HistoryPage() {
       ) : null}
 
       {!isLoading && !errorMessage && jobs.length > 0 ? (
-        <div className={`panel ${styles.historyPanel}`}>
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <caption className={styles.caption}>
-                Document processing jobs, newest first
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Status</th>
-                  <th scope="col">Job ID</th>
-                  <th scope="col">Document ID</th>
-                  <th scope="col">Created</th>
-                  <th scope="col">Started</th>
-                  <th scope="col">Completed</th>
-                  <th scope="col">Failure details</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {jobs.map((job) => {
-                  const isAnalysisOpen = analysisState?.jobId === job.id
+        <ul className={styles.jobList} aria-label="Document processing jobs">
+          {jobs.map((job) => {
+            const isAnalysisOpen = analysisState?.jobId === job.id
 
-                  return (
-                    <Fragment key={job.id}>
-                      <tr>
-                        <td>
-                          <span className={styles.status} data-status={job.status}>
-                            {formatStatus(job.status)}
-                          </span>
-                        </td>
-                        <td>
-                          <Link className="text-link" to={`/jobs/${job.id}`}>
-                            <code>{job.id}</code>
-                          </Link>
-                        </td>
-                        <td>
-                          <code>{job.document_id}</code>
-                        </td>
-                        <td>{formatDate(job.created_at)}</td>
-                        <td>{formatDate(job.started_at)}</td>
-                        <td>{formatDate(job.completed_at)}</td>
-                        <td className={job.error_message ? styles.error : undefined}>
-                          {job.error_message ?? '—'}
-                        </td>
-                        <td>
-                          {job.status === 'completed' ? (
-                            <button
-                              className={styles.analysisButton}
-                              type="button"
-                              aria-expanded={isAnalysisOpen}
-                              aria-controls={`analysis-${job.id}`}
-                              onClick={() => void toggleAnalysis(job)}
-                            >
-                              {isAnalysisOpen ? 'Close analysis' : 'View analysis'}
-                            </button>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                      </tr>
-                      {isAnalysisOpen ? (
-                        <tr>
-                          <td colSpan={8}>
-                            <AnalysisResult
-                              id={`analysis-${job.id}`}
-                              state={analysisState}
-                            />
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+            return (
+              <li key={job.id}>
+                <article
+                  className={styles.jobCard}
+                  aria-labelledby={`job-heading-${job.id}`}
+                >
+                  <header className={styles.cardHeader}>
+                    <div>
+                      <span className={styles.status} data-status={job.status}>
+                        {formatStatus(job.status)}
+                      </span>
+                      <h2 id={`job-heading-${job.id}`}>Analysis job</h2>
+                    </div>
+
+                    {job.status === 'completed' ? (
+                      <button
+                        className={`button ${styles.analysisButton}`}
+                        type="button"
+                        aria-expanded={isAnalysisOpen}
+                        aria-controls={`analysis-${job.id}`}
+                        onClick={() => void toggleAnalysis(job)}
+                      >
+                        {isAnalysisOpen ? 'Close analysis' : 'View analysis'}
+                      </button>
+                    ) : null}
+                  </header>
+
+                  <dl className={styles.metadataGrid}>
+                    <div className={styles.identifierItem}>
+                      <dt>Job ID</dt>
+                      <dd>
+                        <Link className="text-link" to={`/jobs/${job.id}`}>
+                          <code>{job.id}</code>
+                        </Link>
+                      </dd>
+                    </div>
+                    <div className={styles.identifierItem}>
+                      <dt>Document ID</dt>
+                      <dd>
+                        <code>{job.document_id}</code>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Created</dt>
+                      <dd>{formatDate(job.created_at)}</dd>
+                    </div>
+                    <div>
+                      <dt>Started</dt>
+                      <dd>{formatDate(job.started_at)}</dd>
+                    </div>
+                    <div>
+                      <dt>Completed</dt>
+                      <dd>{formatDate(job.completed_at)}</dd>
+                    </div>
+                  </dl>
+
+                  {job.error_message ? (
+                    <section
+                      className={styles.failureDetails}
+                      aria-labelledby={`failure-heading-${job.id}`}
+                    >
+                      <h3 id={`failure-heading-${job.id}`}>Failure details</h3>
+                      <p>{job.error_message}</p>
+                    </section>
+                  ) : null}
+
+                  {isAnalysisOpen ? (
+                    <AnalysisResult
+                      id={`analysis-${job.id}`}
+                      state={analysisState}
+                    />
+                  ) : null}
+                </article>
+              </li>
+            )
+          })}
+        </ul>
       ) : null}
     </section>
   )
@@ -263,7 +267,7 @@ function AnalysisResult({
 }) {
   if (state.isLoading) {
     return (
-      <div id={id} className={styles.analysis}>
+      <div id={id} className={styles.analysis} role="status">
         Loading analysis…
       </div>
     )
@@ -282,30 +286,39 @@ function AnalysisResult({
   }
 
   const { analysis } = state
+  const headingId = `${id}-heading`
 
   return (
-    <article id={id} className={styles.analysis}>
+    <section
+      id={id}
+      className={styles.analysis}
+      aria-labelledby={headingId}
+    >
       <div className={styles.analysisHeader}>
-        <h2>Analysis result</h2>
+        <h3 id={headingId}>Analysis result</h3>
         <span>
           {analysis.provider} · {analysis.model_name}
         </span>
       </div>
+      <h4>Summary</h4>
       <p>{analysis.summary ?? 'No summary was returned.'}</p>
       {analysis.structured_output ? (
-        <>
-          <p>
-            <strong>Document type:</strong>{' '}
-            {analysis.structured_output.document_type}
-          </p>
-          <h3>Key points</h3>
+        <div className={styles.structuredOutput}>
+          <h4>Structured output</h4>
+          <dl>
+            <div>
+              <dt>Document type</dt>
+              <dd>{analysis.structured_output.document_type}</dd>
+            </div>
+          </dl>
+          <h4>Key points</h4>
           <ul>
             {analysis.structured_output.key_points.map((point) => (
               <li key={point}>{point}</li>
             ))}
           </ul>
-        </>
+        </div>
       ) : null}
-    </article>
+    </section>
   )
 }
