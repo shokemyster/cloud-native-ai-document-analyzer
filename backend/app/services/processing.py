@@ -144,7 +144,9 @@ class DocumentProcessingService:
     ) -> None:
         error_code = self._error_code(error)
         logger.error(
-            "Document analysis failed",
+            "Document analysis failed job_id=%s error_code=%s",
+            job_id,
+            error_code,
             extra={
                 "document_id": str(document_id),
                 "error_code": error_code,
