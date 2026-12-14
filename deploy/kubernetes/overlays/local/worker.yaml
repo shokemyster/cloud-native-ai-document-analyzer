@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: document-worker
+  template:
+    metadata:
+      labels:
+        app: document-worker
+    spec:
+      terminationGracePeriodSeconds: 330
+      containers:
+        - name: worker
+          image: ai-document-analyzer-backend:kind-v2
+          imagePullPolicy: IfNotPresent
+          command:
+            - celery
+            - --app=app.worker.celery_app:celery_app
+            - worker
+            - --loglevel=INFO
+            - --queues=documents
+            - --concurrency=2
+          envFrom:
+            - secretRef:
+                name: minio-local
+            - secretRef:
+                name: openai-local
+          env:
+            - name: APP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-local
+                  key: APP_DATABASE_URL
+            - name: APP_REDIS_URL
+              value: redis://redis:6379/0
+            - name: APP_STORAGE_BACKEND
+              value: minio
+            - name: APP_S3_ENDPOINT_URL
+              value: http://minio:9000
+            - name: APP_S3_BUCKET_NAME
+              value: documents
