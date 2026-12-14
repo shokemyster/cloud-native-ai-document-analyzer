@@ -1,5 +1,7 @@
 """OpenAI Responses API document-analyzer adapter."""
 
+import logging
+
 from openai import AsyncOpenAI
 
 from app.analysis.base import (
@@ -10,6 +12,8 @@ from app.analysis.base import (
     AnalyzerResponseError,
     AnalyzerResult,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class OpenAIDocumentAnalyzer:
@@ -67,7 +71,8 @@ class OpenAIDocumentAnalyzer:
                 max_output_tokens=self._max_output_tokens,
                 store=False,
             )
-        except Exception:
+        except Exception as exc:
+            logger.error("OpenAI analysis exception type: %s", type(exc).__name__)
             raise AnalyzerError("OpenAI analysis request failed") from None
 
         parsed = response.output_parsed
