@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: document-api
+  template:
+    metadata:
+      labels:
+        app: document-api
+    spec:
+      containers:
+        - name: api
+          image: ai-document-analyzer-backend:kind-v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: APP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-local
+                  key: APP_DATABASE_URL
+            - name: APP_STORAGE_BACKEND
+              value: local
+            - name: APP_UPLOAD_DIRECTORY
+              value: /data/uploads
+            - name: APP_REDIS_URL
+              value: redis://redis:6379/0
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: document-api
+spec:
+  selector:
+    app: document-api
+  ports:
+    - port: 8000
+      targetPort: http
