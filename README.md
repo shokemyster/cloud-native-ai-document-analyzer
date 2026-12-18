@@ -217,9 +217,9 @@ The goal is not simply to integrate AI, but to understand how modern AI systems 
 
 ✅ Object Storage (S3 / MinIO)
 
-⬜ Kubernetes Deployment
+✅ Local Kubernetes Deployment (kind)
 
-⬜ RAG
+⬜ AWS Deployment (Amazon EKS)
 
 ⬜ Authentication
 
@@ -253,8 +253,6 @@ Topics explored include:
 - Helm
 - GitHub Actions
 - Terraform
-- Vector Database
-- RAG Pipeline
 - Authentication
 - Monitoring
 - Cloud Deployment
