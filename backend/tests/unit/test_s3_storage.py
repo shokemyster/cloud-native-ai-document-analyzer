@@ -2,13 +2,54 @@
 
 import hashlib
 from io import BytesIO
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from botocore.exceptions import ClientError
+from pydantic import SecretStr
 
+from app.config.settings import Settings
 from app.storage.base import EmptyObjectError, ObjectTooLargeError, StorageError
+from app.storage.factory import create_object_storage
 from app.storage.s3 import S3ObjectStorage
+
+
+def test_aws_s3_client_uses_sdk_endpoint_and_credentials() -> None:
+    settings = Settings(
+        database_url="postgresql+asyncpg://localhost/test",
+        storage_backend="s3",
+        s3_endpoint_url="http://minio:9000",
+        s3_access_key_id=SecretStr("minio-user"),
+        s3_secret_access_key=SecretStr("minio-password"),
+        s3_region="ap-northeast-1",
+    )
+
+    with patch("app.storage.factory.boto3.client") as client:
+        create_object_storage(settings)
+
+    client.assert_called_once_with("s3", region_name="ap-northeast-1")
+
+
+def test_minio_client_uses_configured_endpoint_and_credentials() -> None:
+    settings = Settings(
+        database_url="postgresql+asyncpg://localhost/test",
+        storage_backend="minio",
+        s3_endpoint_url="http://minio:9000",
+        s3_access_key_id=SecretStr("minio-user"),
+        s3_secret_access_key=SecretStr("minio-password"),
+        s3_region="us-east-1",
+    )
+
+    with patch("app.storage.factory.boto3.client") as client:
+        create_object_storage(settings)
+
+    args, kwargs = client.call_args
+    assert args == ("s3",)
+    assert kwargs["endpoint_url"] == "http://minio:9000"
+    assert kwargs["aws_access_key_id"] == "minio-user"
+    assert kwargs["aws_secret_access_key"] == "minio-password"
+    assert kwargs["region_name"] == "us-east-1"
+    assert kwargs["config"].s3 == {"addressing_style": "path"}
 
 
 class MemoryStream:

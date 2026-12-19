@@ -171,14 +171,20 @@ Start the stack with `docker compose up --build`. MinIO's S3 API is available at
 development credentials `minioadmin` / `minioadmin`.
 
 Both API and Worker use the same `APP_STORAGE_BACKEND` configuration. Compose
-defaults to `minio`; set it to `local` and configure `APP_UPLOAD_DIRECTORY` for
-filesystem-backed tests or fallback operation. S3-compatible deployments use:
+defaults to `minio`. For filesystem-backed development, use `local` and configure
+`APP_UPLOAD_DIRECTORY`. The `minio` backend uses the following settings.
 
 - `APP_S3_ENDPOINT_URL`
 - `APP_S3_ACCESS_KEY_ID`
 - `APP_S3_SECRET_ACCESS_KEY`
 - `APP_S3_BUCKET_NAME`
 - `APP_S3_REGION`
+
+For Amazon S3, set `APP_STORAGE_BACKEND=s3`, `APP_S3_BUCKET_NAME` to the name of an
+existing bucket, and `APP_S3_REGION` to its AWS Region. Boto3 resolves the AWS
+endpoint and credentials through its standard configuration and credential
+chain. On EKS, grant the API and Worker service accounts access to the bucket
+using EKS Pod Identity.
 
 ---
 

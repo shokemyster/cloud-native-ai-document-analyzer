@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     openai_max_retries: int = Field(default=2, ge=0, le=5)
 
     upload_directory: Path = Path("data/uploads")
-    storage_backend: Literal["local", "minio"] = "local"
+    storage_backend: Literal["local", "minio", "s3"] = "local"
     s3_endpoint_url: str = "http://localhost:9000"
     s3_access_key_id: SecretStr = Field(default=SecretStr("minioadmin"), repr=False)
     s3_secret_access_key: SecretStr = Field(
